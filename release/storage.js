@@ -27,7 +27,8 @@ export async function atomicFile(filename,content) {
 }
 
 function initial(definition) {
-  return {schema,definition:definition.hash,registry:emptyRegistry(),editions:{},latest:{}};
+  return {schema,definition:definition.hash,registry:emptyRegistry(),editions:{},latest:{},
+    reviewEditions:{},reviewLatest:{}};
 }
 
 async function read(directory,definition) {
@@ -50,6 +51,8 @@ async function read(directory,definition) {
   const {payload} = document;
   requireThat(payload.definition===definition.hash,'DEFINITION_CHANGED','已存档工作区的经营口径不同');
   requireThat(payload.registry && payload.latest && payload.editions,'ARCHIVE_INTEGRITY','缺少存档组成');
+  payload.reviewEditions ??= {};
+  payload.reviewLatest ??= {};
   return payload;
 }
 

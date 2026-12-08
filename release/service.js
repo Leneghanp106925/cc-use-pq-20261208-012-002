@@ -2,11 +2,13 @@ import {date,fingerprint,label,requireThat} from '../receipts/contract.js';
 import {coverage,partitionEventList,stage} from '../receipts/registry.js';
 import {partition} from '../receipts/decode.js';
 import {regionView,storeView} from '../daybook/daily.js';
+import {regionReview,storeReview} from '../daybook/review.js';
 import {openWorkspace} from './storage.js';
 import {pendingSources,revisionDiff} from './explain.js';
 import {publishedSeries} from './series.js';
 import {closeout} from './closeout.js';
 import {sourcesForBatch} from './lineage.js';
+import {enterReview,findReview,reviewHistory,reviewScope,reviewsTouchingSource} from './review-archive.js';
 
 function target({kind,id,day}) {
   requireThat(['store','region'].includes(kind),'INPUT','日报范围须为门店或片区');
@@ -20,6 +22,12 @@ function keyFor(scope) {
 function business(definition,registry,scope) {
   return scope.kind==='store' ? storeView(definition,registry,scope.id,scope.day) :
     regionView(definition,registry,scope.id,scope.day);
+}
+
+function reviewBusiness(definition,registry,scope) {
+  return scope.kind==='store' ?
+    storeReview(definition,registry,scope.id,scope.day,scope.cutoff) :
+    regionReview(definition,registry,scope.id,scope.day,scope.cutoff);
 }
 
 function journal(saved,scope) {
@@ -124,6 +132,24 @@ export function daybook(directory,definition,configuration) {
     },
     async sourceProof(batch) {
       return sourcesForBatch(await workspace.state(),batch);
+    },
+    async review(input) {
+      const scope = reviewScope(input);
+      const saved = await workspace.state();
+      return reviewBusiness(definition,saved.registry,scope);
+    },
+    publishReview(input) {
+      const scope = reviewScope(input);
+      return workspace.transact(saved => {
+        const result = reviewBusiness(definition,saved.registry,scope);
+        return enterReview(definition,saved,scope,result);
+      });
+    },
+    async readReview(id) {
+      return findReview(await workspace.state(),id);
+    },
+    async reviewHistory(input) {
+      return reviewHistory(await workspace.state(),reviewScope(input));
     },
     async trace(store,day) {
       requireThat(definition.stores.has(store),'UNKNOWN_STORE','未登记的门店');

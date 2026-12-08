@@ -1,4 +1,5 @@
 import {label,requireThat} from '../receipts/contract.js';
+import {reviewsTouchingSource} from './review-archive.js';
 
 function related(report,store,day,source) {
   const owner = report.store===store ? report : report.stores?.find(item => item.store===store);
@@ -42,6 +43,7 @@ export function sourcesForBatch(saved,id) {
   retained.sort((a,b) => a.id.localeCompare(b.id));
   const changes = receipt.inserted+receipt.corrected;
   const promoted = sourceState?.batches.includes(key) ?? false;
+  const reviews = reviewsTouchingSource(saved,store,day,source);
   return {
     receipt,currentSource:{
       store,source,day,sequence:sourceState?.sequence ?? null,
@@ -50,5 +52,6 @@ export function sourcesForBatch(saved,id) {
       replaced:changes-retained.length,
     },
     published,publishedCount:published.length,
+    reviews,reviewCount:reviews.length,
   };
 }

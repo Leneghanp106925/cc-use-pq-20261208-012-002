@@ -20,6 +20,7 @@ function funnel(rows,start,limit,ledger,claims) {
   let phase = 1;
   let amount = 0;
   const issues = [];
+  const redemptions = [];
   for (const row of rows) {
     if (row.at>limit) break;
     if (row===start || row.at<cursor.at || row.type!==order[phase]) continue;
@@ -35,11 +36,12 @@ function funnel(rows,start,limit,ledger,claims) {
       }
       claims.add(sale.id);
       amount = sale.amount;
+      redemptions.push({event:row.id,sale:sale.id,amount:sale.amount});
     }
     cursor = row;
     phase++;
   }
-  return {phase,amount,issues};
+  return {phase,amount,issues,redemptions};
 }
 
 export function latestEligibleDay(campaign,day) {
@@ -61,12 +63,14 @@ export function campaignLedger(definition, rows, ledger) {
   const claims = new Set();
   for (const {campaign,list,delivered} of candidates) {
     const key = campaign.id+'/'+delivered.day;
-    const state = views.get(key) ?? {delivered:0,opened:0,claimed:0,redeemed:0,sales:0,issues:[]};
+    const state = views.get(key) ??
+      {delivered:0,opened:0,claimed:0,redeemed:0,sales:0,issues:[],redemptions:[]};
     state.delivered++;
     const outcome = funnel(list,delivered,delivered.at+campaign.redeemHours*hour,ledger,claims);
     for (let stage=1;stage<outcome.phase;stage++) state[order[stage]]++;
     state.sales+=outcome.amount;
     state.issues.push(...outcome.issues);
+    state.redemptions.push(...outcome.redemptions);
     views.set(key,state);
   }
   return views;
@@ -78,7 +82,8 @@ export function campaignDay(definition, views, day) {
     if (day<campaign.first || day>campaign.last) continue;
     const key = campaign.id+'/'+day;
     const found = views.get(key) ?? {delivered:0,opened:0,claimed:0,redeemed:0,sales:0,issues:[]};
-    output.push({campaign:campaign.id,through:latestEligibleDay(campaign,day),...found,
+    const {redemptions,...metrics} = found;
+    output.push({campaign:campaign.id,through:latestEligibleDay(campaign,day),...metrics,
       openRate:rate(found.opened,found.delivered),claimRate:rate(found.claimed,found.opened),
       redemptionRate:rate(found.redeemed,found.claimed)});
   }
