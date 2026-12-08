@@ -1,0 +1,10 @@
+{
+  "stores":[
+    {"id":"pine","region":"city","cutover":180,"zones":["front","side"]},
+    {"id":"willow","region":"city","cutover":240,"zones":["front"]},
+    {"id":"ridge","region":"county","cutover":180,"zones":["front"]}
+  ],
+  "campaigns":[
+    {"id":"winter","first":"2026-12-04","last":"2026-12-04","redeemHours":26}
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "name":"retail-daybook",
+  "version":"1.0.0",
+  "private":true,
+  "type":"module",
+  "engines":{"node":"22.23.4"},
+  "scripts":{"start":"node daybook.js","test":"node --test tests/*.test.js","build":"node release/check.js","acceptance":"node scenarios/replay.js"}
+}
